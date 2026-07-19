@@ -1,0 +1,20 @@
+{
+  "name": "arch-tech",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/api",
+    "packages/web"
+  ],
+  "scripts": {
+    "dev": "npm-run-all --parallel dev:api dev:web",
+    "dev:api": "npm --workspace @arch-tech/api run dev",
+    "dev:web": "npm --workspace @arch-tech/web run dev",
+    "build": "npm --workspace @arch-tech/web run build",
+    "start": "npm --workspace @arch-tech/api run start",
+    "test": "npm --workspace @arch-tech/api run test"
+  },
+  "devDependencies": {
+    "npm-run-all": "^4.1.5"
+  }
+}

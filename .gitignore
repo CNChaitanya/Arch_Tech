@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+*.log
+.env
+.env.local
+packages/api/data/*.db
+packages/api/data/*.db-journal
+packages/api/data/*.db-wal
+packages/api/data/*.db-shm
+packages/web/dist/
+data/
+.DS_Store
