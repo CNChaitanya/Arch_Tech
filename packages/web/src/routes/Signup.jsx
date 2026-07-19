@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Api } from '../api.js';
 import { useAuth } from '../auth.js';
+import { DevAccess } from '../components/DevAccess.jsx';
+import { AuthShell } from '../components/AuthShell.jsx';
 
 export function Signup() {
   const nav = useNavigate();
@@ -29,7 +31,6 @@ export function Signup() {
     try {
       const r = await Api.signup({ email, password, displayName, inviteToken });
       setSession({ user: r.user, accessToken: r.accessToken, memberships: r.memberships });
-      // Clients who signed up via invite land on the onboarding page first.
       const isClient = r.memberships.length > 0 && r.memberships.every(m => m.role === 'client');
       nav(isClient ? '/onboarding' : '/', { replace: true });
     } catch (e) { setErr(e.message); }
@@ -37,12 +38,24 @@ export function Signup() {
   }
 
   return (
-    <div className="center-page">
-      <form className="card stack" onSubmit={submit}>
-        <h2 style={{ margin: 0 }}>Create an Arch Tech account</h2>
+    <AuthShell
+      sheet="A-000·S"
+      subtitle="Register"
+      title="New account."
+      footer={
+        <div className="auth-foot-row mono">
+          <span>Already on file?</span>
+          <Link to="/login">Sign in →</Link>
+        </div>
+      }
+    >
+      <form onSubmit={submit} className="auth-form">
         {inviteToken && preview && preview.valid && (
-          <div className="muted small">
-            You've been invited to join <b>{preview.projectName}</b> as a <b>{preview.role}</b>.
+          <div className="auth-callout">
+            <span className="mono">▸ INVITE</span>
+            <div>
+              You've been invited to join <b>{preview.projectName}</b> as a <b>{preview.role}</b>.
+            </div>
           </div>
         )}
         {inviteToken && preview && !preview.valid && (
@@ -55,23 +68,30 @@ export function Signup() {
           <div className="error-banner">Invite lookup failed: {previewErr}</div>
         )}
         {err && <div className="error-banner">{err}</div>}
-        <div>
-          <label>Display name</label>
-          <input required value={displayName} onChange={e => setDisplayName(e.target.value)} />
-        </div>
-        <div>
-          <label>Email</label>
-          <input type="email" required value={email} onChange={e => setEmail(e.target.value)} />
-        </div>
-        <div>
-          <label>Password (min 8)</label>
-          <input type="password" required minLength={8} value={password} onChange={e => setPassword(e.target.value)} />
-        </div>
-        <button className="primary" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>
-        <div className="muted small">
-          Already registered? <a href="/login">Sign in</a>
+
+        <label className="auth-field">
+          <span className="auth-field-k mono">01 · display name</span>
+          <input required value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="Ilse J." />
+        </label>
+        <label className="auth-field">
+          <span className="auth-field-k mono">02 · email</span>
+          <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@studio.com" />
+        </label>
+        <label className="auth-field">
+          <span className="auth-field-k mono">03 · password · min 8</span>
+          <input type="password" required minLength={8} value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" />
+        </label>
+
+        <button className="auth-submit" disabled={busy}>
+          <span>{busy ? 'Creating…' : 'Create account'}</span>
+          <span className="auth-submit-arrow" aria-hidden>→</span>
+        </button>
+
+        <div className="auth-divider mono"><span>or</span></div>
+        <div className="devaccess-inline">
+          <DevAccess label="Developer access — skip auth" />
         </div>
       </form>
-    </div>
+    </AuthShell>
   );
 }

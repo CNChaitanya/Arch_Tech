@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Api } from '../api.js';
 import { useAuth } from '../auth.js';
+import { DevAccess } from '../components/DevAccess.jsx';
+import { AuthShell } from '../components/AuthShell.jsx';
 
 export function Login() {
   const nav = useNavigate();
@@ -23,23 +25,37 @@ export function Login() {
   }
 
   return (
-    <div className="center-page">
-      <form className="card stack" onSubmit={submit}>
-        <h2 style={{ margin: 0 }}>Sign in to Arch Tech</h2>
+    <AuthShell
+      sheet="A-000·L"
+      subtitle="Authenticate"
+      title="Sign in."
+      footer={
+        <div className="auth-foot-row mono">
+          <span>No account?</span>
+          <Link to="/signup">Draft a new one →</Link>
+        </div>
+      }
+    >
+      <form onSubmit={submit} className="auth-form">
         {err && <div className="error-banner">{err}</div>}
-        <div>
-          <label>Email</label>
-          <input type="email" required value={email} onChange={e => setEmail(e.target.value)} />
-        </div>
-        <div>
-          <label>Password</label>
-          <input type="password" required value={password} onChange={e => setPassword(e.target.value)} />
-        </div>
-        <button className="primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        <div className="muted small">
-          Don't have an account? <a href="/signup">Create one</a>
+        <label className="auth-field">
+          <span className="auth-field-k mono">01 · email</span>
+          <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@studio.com" />
+        </label>
+        <label className="auth-field">
+          <span className="auth-field-k mono">02 · password</span>
+          <input type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" />
+        </label>
+        <button className="auth-submit" disabled={busy}>
+          <span>{busy ? 'Signing in…' : 'Sign in'}</span>
+          <span className="auth-submit-arrow" aria-hidden>→</span>
+        </button>
+
+        <div className="auth-divider mono"><span>or</span></div>
+        <div className="devaccess-inline">
+          <DevAccess label="Developer access — skip auth" />
         </div>
       </form>
-    </div>
+    </AuthShell>
   );
 }

@@ -59,6 +59,7 @@ export const Api = {
   // Auth
   signup: (body) => api('/auth/signup', { method: 'POST', body }),
   login:  (body) => api('/auth/login',  { method: 'POST', body }),
+  devLogin: ()    => api('/auth/dev-login', { method: 'POST' }),
   logout: ()     => api('/auth/logout', { method: 'POST' }),
   me:     ()     => api('/auth/me'),
   patchMe:      (body) => api('/auth/me', { method: 'PATCH', body }),

@@ -90,6 +90,36 @@ r.post('/login', ah(async (req, res) => {
   });
 }));
 
+// Dev-only shortcut: bypass credentials, sign in as a fixed local user. Guarded
+// by NODE_ENV so it can never light up in production, and additionally by
+// ARCHTECH_DISABLE_DEV_LOGIN=1 if a maintainer wants it off in dev too.
+r.post('/dev-login', ah(async (req, res) => {
+  if (process.env.NODE_ENV === 'production' || process.env.ARCHTECH_DISABLE_DEV_LOGIN === '1') {
+    throw httpError(404, 'NOT_FOUND', 'No route: POST /auth/dev-login');
+  }
+  const email = 'dev@arch-tech.local';
+  const displayName = 'Developer';
+  let row = db.prepare('SELECT id, email, display_name FROM users WHERE email = ?').get(email);
+  if (!row) {
+    const userId = uuid();
+    const passwordHash = await hashPassword('dev-access-' + uuid());
+    db.prepare('INSERT INTO users (id, email, password_hash, display_name) VALUES (?, ?, ?, ?)')
+      .run(userId, email, passwordHash, displayName);
+    row = { id: userId, email, display_name: displayName };
+  }
+  const accessToken = signAccessToken(row);
+  const { raw } = issueRefreshToken(row.id);
+  res.cookie(REFRESH_COOKIE, raw, cookieOpts);
+  const memberships = db.prepare(
+    'SELECT project_id AS projectId, role FROM project_members WHERE user_id = ?'
+  ).all(row.id);
+  res.json({
+    user: { id: row.id, email: row.email, displayName: row.display_name },
+    accessToken,
+    memberships
+  });
+}));
+
 r.post('/refresh', ah(async (req, res) => {
   const raw = req.cookies?.[REFRESH_COOKIE];
   if (!raw) throw httpError(401, 'UNAUTHENTICATED', 'No refresh cookie');
