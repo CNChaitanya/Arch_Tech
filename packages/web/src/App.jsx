@@ -76,7 +76,8 @@ export function App() {
 function PageMotion({ children }) {
   const reduce = useReducedMotion();
   const loc = useLocation();
-  const skip = /^\/(welcome|projects\/.+\/edit)/.test(loc.pathname);
+  const user = useAuth(s => s.user);
+  const skip = loc.pathname === '/' ? !user : /^\/(welcome|projects\/.+\/edit)/.test(loc.pathname);
   if (skip) return children;
   return (
     <motion.div
@@ -97,17 +98,17 @@ function AnimatedRoutes({ user, isDesigner }) {
   return (
     <AnimatePresence mode="wait" initial={false}>
       <Routes location={loc} key={loc.pathname}>
-        <Route path="/welcome" element={<Landing />} />
+        <Route path="/welcome" element={<Navigate to="/" replace />} />
         <Route path="/login" element={<PublicOnly><PageMotion><Login /></PageMotion></PublicOnly>} />
         <Route path="/signup" element={<PublicOnly><PageMotion><Signup /></PageMotion></PublicOnly>} />
         <Route path="/onboarding" element={<RequireAuth><PageMotion><ClientWelcome /></PageMotion></RequireAuth>} />
         <Route path="/settings" element={<RequireAuth><PageMotion><Settings /></PageMotion></RequireAuth>} />
         <Route path="/activity" element={<RequireAuth><PageMotion><Activity /></PageMotion></RequireAuth>} />
-        <Route path="/" element={<RequireAuth><PageMotion>{isDesigner ? <DesignerDashboard /> : <ClientDashboard />}</PageMotion></RequireAuth>} />
+        <Route path="/" element={user ? <PageMotion>{isDesigner ? <DesignerDashboard /> : <ClientDashboard />}</PageMotion> : <Landing />} />
         <Route path="/projects/:projectId" element={<RequireAuth><PageMotion><ProjectOverview /></PageMotion></RequireAuth>} />
         <Route path="/projects/:projectId/design" element={<RequireAuth><PageMotion><ProjectView /></PageMotion></RequireAuth>} />
         <Route path="/projects/:projectId/edit/:floorId?" element={<RequireAuth><Editor /></RequireAuth>} />
-        <Route path="*" element={<Navigate to={user ? "/" : "/welcome"} replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AnimatePresence>
   );

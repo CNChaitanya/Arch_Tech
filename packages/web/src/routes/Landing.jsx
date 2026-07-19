@@ -281,7 +281,7 @@ export function Landing() {
 function LandingNav() {
   return (
     <nav className="landing-nav">
-      <Link to="/welcome" className="landing-brand">
+      <Link to="/" className="landing-brand">
         <span aria-hidden>◧</span>
         <span>Arch Tech</span>
         <span className="landing-brand-tag mono">v2</span>

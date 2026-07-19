@@ -8,7 +8,7 @@ export function AuthShell({ sheet, title, subtitle, children, footer }) {
     <div className="auth-page">
       <div className="auth-grid" aria-hidden />
 
-      <Link to="/welcome" className="auth-brand">
+      <Link to="/" className="auth-brand">
         <span aria-hidden>◧</span>
         <span>Arch Tech</span>
         <span className="auth-brand-tag mono">v2</span>
