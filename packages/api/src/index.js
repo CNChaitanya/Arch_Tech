@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'url';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -53,7 +54,8 @@ app.use((err, _req, res, _next) => {
   });
 });
 
-if (import.meta.url === `file://${process.argv[1]}` || process.env.ARCHTECH_ALWAYS_LISTEN) {
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMain || process.env.ARCHTECH_ALWAYS_LISTEN) {
   app.listen(PORT, () => console.log(`[arch-tech api] listening on :${PORT}`));
 }
 
