@@ -9,6 +9,13 @@ import { DesignerDashboard } from './routes/DesignerDashboard.jsx';
 import { ClientDashboard } from './routes/ClientDashboard.jsx';
 import { ProjectView } from './routes/ProjectView.jsx';
 import { Editor } from './routes/Editor.jsx';
+import { Landing } from './routes/Landing.jsx';
+import { Settings } from './routes/Settings.jsx';
+import { Activity } from './routes/Activity.jsx';
+import { ProjectOverview } from './routes/ProjectOverview.jsx';
+import { ClientWelcome } from './routes/ClientWelcome.jsx';
+import { BootSequence } from './components/BootSequence.jsx';
+import { ThemeToggle } from './components/ThemeToggle.jsx';
 
 // Module-scoped guard. React StrictMode intentionally mounts effects twice in
 // dev; without this the second POST /auth/refresh runs with a cookie the first
@@ -44,7 +51,7 @@ export function App() {
   }, [markReady, setSession]);
 
   if (!ready) {
-    return <div className="center-page"><div className="muted">Loading…</div></div>;
+    return <BootSequence />;
   }
 
   // A fresh account has no memberships yet — treat them as a designer so they
@@ -54,31 +61,46 @@ export function App() {
 
   return (
     <div className="app-shell">
-      {user && (
-        <header className="app-header">
-          <div className="brand">◧ Arch Tech</div>
-          <nav>
-            <Link to="/">Dashboard</Link>
-          </nav>
-          <div className="grow" />
-          <div className="muted small">{user.displayName} · {user.email}</div>
-          <button onClick={async () => { try { await Api.logout(); } catch {} logout(); }}>
-            Log out
-          </button>
-        </header>
-      )}
+      {user && <AppHeader onLogout={async () => { try { await Api.logout(); } catch {} logout(); }} user={user} />}
       <main className="app-body" style={{ padding: user ? undefined : 0 }}>
         <Routes>
+          <Route path="/welcome" element={<Landing />} />
           <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
           <Route path="/signup" element={<PublicOnly><Signup /></PublicOnly>} />
+          <Route path="/onboarding" element={<RequireAuth><ClientWelcome /></RequireAuth>} />
+          <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
+          <Route path="/activity" element={<RequireAuth><Activity /></RequireAuth>} />
           <Route path="/" element={<RequireAuth>{isDesigner ? <DesignerDashboard /> : <ClientDashboard />}</RequireAuth>} />
-          <Route path="/projects/:projectId" element={<RequireAuth><ProjectView /></RequireAuth>} />
+          <Route path="/projects/:projectId" element={<RequireAuth><ProjectOverview /></RequireAuth>} />
+          <Route path="/projects/:projectId/design" element={<RequireAuth><ProjectView /></RequireAuth>} />
           <Route path="/projects/:projectId/edit/:floorId?" element={<RequireAuth><Editor /></RequireAuth>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to={user ? "/" : "/welcome"} replace />} />
         </Routes>
       </main>
       <Toaster />
     </div>
+  );
+}
+
+function AppHeader({ user, onLogout }) {
+  const loc = useLocation();
+  const linkClass = (path) =>
+    loc.pathname === path || (path !== '/' && loc.pathname.startsWith(path)) ? 'active' : undefined;
+  return (
+    <header className="app-header">
+      <Link to="/" className="brand" style={{ color: 'inherit' }}>◧ Arch Tech</Link>
+      <nav>
+        <Link to="/"          className={linkClass('/')}>Projects</Link>
+        <Link to="/activity"  className={linkClass('/activity')}>Activity</Link>
+        <Link to="/settings"  className={linkClass('/settings')}>Settings</Link>
+      </nav>
+      <div className="grow" />
+      <ThemeToggle />
+      <div className="muted small" style={{ marginLeft: 'var(--space-3)' }}>
+        <b style={{ color: 'var(--text-primary)' }}>{user.displayName}</b>
+      </div>
+      <button className="ghost" onClick={onLogout}>Log out</button>
+    </header>
   );
 }
 
