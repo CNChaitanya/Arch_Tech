@@ -10,25 +10,36 @@ import { ClientDashboard } from './routes/ClientDashboard.jsx';
 import { ProjectView } from './routes/ProjectView.jsx';
 import { Editor } from './routes/Editor.jsx';
 
+// Module-scoped guard. React StrictMode intentionally mounts effects twice in
+// dev; without this the second POST /auth/refresh runs with a cookie the first
+// already rotated → 401 → user gets kicked to /login on every hard reload.
+let bootstrapPromise = null;
+
 export function App() {
   const { user, ready, markReady, setSession, logout, memberships } = useAuth();
 
   // Bootstrap: try to refresh the session on first mount. If cookie is valid we
-  // land signed-in; otherwise we drop the user on /login.
+  // land signed-in; otherwise we drop the user on /login. The dedupe is
+  // module-scoped so StrictMode's double-invoke shares one in-flight promise.
   useEffect(() => {
+    if (!bootstrapPromise) {
+      bootstrapPromise = (async () => {
+        try {
+          const r = await fetch('/api/v1/auth/refresh', { method: 'POST', credentials: 'include' });
+          if (!r.ok) throw new Error('no session');
+          const { accessToken } = await r.json();
+          useAuth.getState().setAccessToken(accessToken);
+          const me = await Api.me();
+          return { user: me.user, accessToken, memberships: me.memberships };
+        } catch { return null; }
+      })();
+    }
     let mounted = true;
-    (async () => {
-      try {
-        const r = await fetch('/api/v1/auth/refresh', { method: 'POST', credentials: 'include' });
-        if (!r.ok) throw new Error('no session');
-        const { accessToken } = await r.json();
-        useAuth.getState().setAccessToken(accessToken);
-        const me = await Api.me();
-        if (mounted) setSession({ user: me.user, accessToken, memberships: me.memberships });
-      } catch {
-        if (mounted) markReady();
-      }
-    })();
+    bootstrapPromise.then((result) => {
+      if (!mounted) return;
+      if (result) setSession(result);
+      else markReady();
+    });
     return () => { mounted = false; };
   }, [markReady, setSession]);
 
