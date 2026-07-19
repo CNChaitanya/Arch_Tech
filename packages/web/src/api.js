@@ -61,6 +61,9 @@ export const Api = {
   login:  (body) => api('/auth/login',  { method: 'POST', body }),
   logout: ()     => api('/auth/logout', { method: 'POST' }),
   me:     ()     => api('/auth/me'),
+  patchMe:      (body) => api('/auth/me', { method: 'PATCH', body }),
+  putPreferences: (preferences) => api('/auth/me/preferences', { method: 'PUT', body: { preferences } }),
+  activity:     ()     => api('/auth/me/activity'),
   invitePreview: (token) => api(`/invites/preview?token=${encodeURIComponent(token)}`),
 
   // Projects

@@ -10,4 +10,5 @@ packages/api/data/*.db-wal
 packages/api/data/*.db-shm
 packages/web/dist/
 data/
+.claude/
 .DS_Store

@@ -7,6 +7,7 @@ import { CanvasEditor } from '../editor2d/CanvasEditor.jsx';
 import { Scene } from '../viewer3d/Scene.jsx';
 import { CommentsPanel } from '../components/CommentsPanel.jsx';
 import { MaterialsPanel } from '../components/MaterialsPanel.jsx';
+import { AiAssistPanel } from '../components/AiAssistPanel.jsx';
 
 const TOOLS = [
   { id: 'select', label: 'Select' },
@@ -242,6 +243,10 @@ export function Editor() {
           <button className={`editor-tab ${view === '3d' ? 'active' : ''}`}         onClick={() => setView('3d')}>3D preview</button>
           <button className={`editor-tab ${view === 'materials' ? 'active' : ''}`}  onClick={() => setView('materials')}>Materials</button>
           <button className={`editor-tab ${view === 'comments' ? 'active' : ''}`}   onClick={() => setView('comments')}>Comments</button>
+          <button className={`editor-tab ${view === 'ai' ? 'active' : ''}`}         onClick={() => setView('ai')}
+                  style={{ color: view === 'ai' ? 'var(--clay)' : undefined, background: view === 'ai' ? 'var(--clay-quiet)' : undefined }}>
+            AI Assist
+          </button>
           <div className="grow" />
           {dirty && <span className="muted small" style={{ marginRight: 8 }}>Unsaved changes</span>}
         </div>
@@ -278,6 +283,55 @@ export function Editor() {
         {view === 'comments' && (
           <div style={{ padding: 20, overflow: 'auto', maxWidth: 720 }}>
             <CommentsPanel projectId={projectId} floorId={floorId} currentUserId={user.id} canDelete />
+          </div>
+        )}
+        {view === 'ai' && (
+          <div style={{ display: 'flex', height: '100%' }}>
+            <div style={{ flex: 1, position: 'relative' }}>
+              <CanvasEditor
+                geometry={geometry}
+                onChange={pushGeometry}
+                tool="select"
+                unitSystem={detail.project.unitSystem}
+                gridSize={detail.project.gridScale}
+                floorWallThickness={floorFull.floor.wallThickness}
+                readonly
+              />
+            </div>
+            <AiAssistPanel
+              geometry={geometry}
+              floor={floorFull.floor}
+              project={detail.project}
+              materials={Object.values(materialsById)}
+              onApplyGeometry={pushGeometry}
+              onApplyFloor={async (nextFloor) => {
+                // wall_height came back changed — persist via patchFloor
+                if (nextFloor.wallHeight !== undefined) {
+                  try {
+                    await Api.patchFloor(projectId, floorId, { wallHeight: Number(nextFloor.wallHeight) });
+                    const f = await Api.getFloor(projectId, floorId);
+                    setFloorFull(f);
+                  } catch (e) { toastError(e); }
+                }
+              }}
+              onApplyMaterial={async (change) => {
+                // change = { surfaceKind, materialName } — find the material and PUT
+                const mats = Object.values(materialsById);
+                const mat = mats.find(m =>
+                  m.name.toLowerCase().includes(change.materialName.toLowerCase()) &&
+                  m.appliesTo.includes(change.surfaceKind)
+                );
+                if (!mat) return toastError(new Error(`No "${change.materialName}" material available`));
+                const current = (floorFull.assignments || []).filter(a => a.surfaceKind !== change.surfaceKind || a.targetId);
+                const items = [...current, { surfaceKind: change.surfaceKind, targetId: null, materialId: mat.id }];
+                try {
+                  await Api.putAssignments(projectId, floorId, items);
+                  const f = await Api.getFloor(projectId, floorId);
+                  setFloorFull(f);
+                  useToasts.getState().push(`${change.surfaceKind} set to ${mat.name}`, 'success');
+                } catch (e) { toastError(e); }
+              }}
+            />
           </div>
         )}
       </div>

@@ -29,7 +29,9 @@ export function Signup() {
     try {
       const r = await Api.signup({ email, password, displayName, inviteToken });
       setSession({ user: r.user, accessToken: r.accessToken, memberships: r.memberships });
-      nav('/', { replace: true });
+      // Clients who signed up via invite land on the onboarding page first.
+      const isClient = r.memberships.length > 0 && r.memberships.every(m => m.role === 'client');
+      nav(isClient ? '/onboarding' : '/', { replace: true });
     } catch (e) { setErr(e.message); }
     finally { setBusy(false); }
   }

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useAuth } from './auth.js';
 import { Api } from './api.js';
 import { useToasts } from './toast.js';
@@ -63,22 +64,52 @@ export function App() {
     <div className="app-shell">
       {user && <AppHeader onLogout={async () => { try { await Api.logout(); } catch {} logout(); }} user={user} />}
       <main className="app-body" style={{ padding: user ? undefined : 0 }}>
-        <Routes>
-          <Route path="/welcome" element={<Landing />} />
-          <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
-          <Route path="/signup" element={<PublicOnly><Signup /></PublicOnly>} />
-          <Route path="/onboarding" element={<RequireAuth><ClientWelcome /></RequireAuth>} />
-          <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
-          <Route path="/activity" element={<RequireAuth><Activity /></RequireAuth>} />
-          <Route path="/" element={<RequireAuth>{isDesigner ? <DesignerDashboard /> : <ClientDashboard />}</RequireAuth>} />
-          <Route path="/projects/:projectId" element={<RequireAuth><ProjectOverview /></RequireAuth>} />
-          <Route path="/projects/:projectId/design" element={<RequireAuth><ProjectView /></RequireAuth>} />
-          <Route path="/projects/:projectId/edit/:floorId?" element={<RequireAuth><Editor /></RequireAuth>} />
-          <Route path="*" element={<Navigate to={user ? "/" : "/welcome"} replace />} />
-        </Routes>
+        <AnimatedRoutes user={user} isDesigner={isDesigner} />
       </main>
       <Toaster />
     </div>
+  );
+}
+
+// Route element wrapped in a subtle fade-up. Editor and Landing opt out —
+// their own boot animations own the entrance, and we don't want double motion.
+function PageMotion({ children }) {
+  const reduce = useReducedMotion();
+  const loc = useLocation();
+  const skip = /^\/(welcome|projects\/.+\/edit)/.test(loc.pathname);
+  if (skip) return children;
+  return (
+    <motion.div
+      key={loc.pathname}
+      initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
+      transition={{ duration: reduce ? 0.15 : 0.24, ease: [0.2, 0.8, 0.2, 1] }}
+      style={{ height: '100%' }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+function AnimatedRoutes({ user, isDesigner }) {
+  const loc = useLocation();
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      <Routes location={loc} key={loc.pathname}>
+        <Route path="/welcome" element={<Landing />} />
+        <Route path="/login" element={<PublicOnly><PageMotion><Login /></PageMotion></PublicOnly>} />
+        <Route path="/signup" element={<PublicOnly><PageMotion><Signup /></PageMotion></PublicOnly>} />
+        <Route path="/onboarding" element={<RequireAuth><PageMotion><ClientWelcome /></PageMotion></RequireAuth>} />
+        <Route path="/settings" element={<RequireAuth><PageMotion><Settings /></PageMotion></RequireAuth>} />
+        <Route path="/activity" element={<RequireAuth><PageMotion><Activity /></PageMotion></RequireAuth>} />
+        <Route path="/" element={<RequireAuth><PageMotion>{isDesigner ? <DesignerDashboard /> : <ClientDashboard />}</PageMotion></RequireAuth>} />
+        <Route path="/projects/:projectId" element={<RequireAuth><PageMotion><ProjectOverview /></PageMotion></RequireAuth>} />
+        <Route path="/projects/:projectId/design" element={<RequireAuth><PageMotion><ProjectView /></PageMotion></RequireAuth>} />
+        <Route path="/projects/:projectId/edit/:floorId?" element={<RequireAuth><Editor /></RequireAuth>} />
+        <Route path="*" element={<Navigate to={user ? "/" : "/welcome"} replace />} />
+      </Routes>
+    </AnimatePresence>
   );
 }
 

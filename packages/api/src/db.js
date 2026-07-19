@@ -18,8 +18,23 @@ db.exec(`
     email         TEXT UNIQUE NOT NULL COLLATE NOCASE,
     password_hash TEXT NOT NULL,
     display_name  TEXT NOT NULL,
+    preferences   TEXT NOT NULL DEFAULT '{}',
     created_at    TEXT NOT NULL DEFAULT (datetime('now'))
   );
+
+  -- Preferences added in v2 as a JSON blob so we can add settings without
+  -- migrating every deployment. Guarded add for pre-v2 databases.
+`);
+
+// v2 migration: add preferences column to any existing pre-v2 databases.
+try {
+  const cols = db.prepare(`PRAGMA table_info(users)`).all();
+  if (!cols.some(c => c.name === 'preferences')) {
+    db.exec(`ALTER TABLE users ADD COLUMN preferences TEXT NOT NULL DEFAULT '{}'`);
+  }
+} catch { /* fresh install already has it */ }
+
+db.exec(`
 
   CREATE TABLE IF NOT EXISTS refresh_tokens (
     id          TEXT PRIMARY KEY,

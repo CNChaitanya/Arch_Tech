@@ -7,15 +7,24 @@ export const useAuth = create((set, get) => ({
   accessToken: null,
   user: null,
   memberships: [],
+  preferences: {},
   ready: false,
 
   setAccessToken(token) { set({ accessToken: token }); },
-  setSession({ user, accessToken, memberships }) {
-    set({ user, accessToken, memberships: memberships || [], ready: true });
+  setSession({ user, accessToken, memberships, preferences }) {
+    set({
+      user,
+      accessToken,
+      memberships: memberships || [],
+      preferences: preferences || {},
+      ready: true
+    });
   },
   updateMemberships(list) { set({ memberships: list }); },
+  updateUser(user) { set({ user: { ...get().user, ...user } }); },
+  updatePreferences(prefs) { set({ preferences: { ...get().preferences, ...prefs } }); },
 
-  logout() { set({ accessToken: null, user: null, memberships: [], ready: true }); },
+  logout() { set({ accessToken: null, user: null, memberships: [], preferences: {}, ready: true }); },
   markReady() { set({ ready: true }); },
 
   role(projectId) {
