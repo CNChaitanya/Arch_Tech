@@ -36,7 +36,10 @@ export function App() {
     return <div className="center-page"><div className="muted">Loading…</div></div>;
   }
 
-  const isDesigner = memberships.some(m => m.role === 'designer');
+  // A fresh account has no memberships yet — treat them as a designer so they
+  // can create their first project. A user is "client-only" only if they have
+  // memberships and none are designer.
+  const isDesigner = memberships.length === 0 || memberships.some(m => m.role === 'designer');
 
   return (
     <div className="app-shell">
